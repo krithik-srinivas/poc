@@ -2,3 +2,4 @@
 WARP.md
 /dist
 .env
+package-lock.json
