@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/ml-task-v1.schema.json",
+  "title": "ML Task (root fields, op/input/outputs/callback)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "tenant", "op", "input", "outputs"],
+
+  "properties": {
+    "id": { "type": "string", "description": "Job ID (also used as AMQP correlation_id)" },
+    "version": { "type": "integer", "minimum": 1, "description": "Spec major version (easy to parse int)" },
+    "tenant": { "type": "string" },
+
+    "op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "args": { "type": "object", "additionalProperties": true }
+      }
+    },
+
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mimeType", "provider"],
+      "properties": {
+        "mimeType": { "type": "string", "description": "e.g., video/mp4, image/png" },
+        "provider": { "type": "string", "enum": ["aws_s3", "local_dir"] },
+
+        "bucket": { "type": "string", "description": "S3 only" },
+        "key": { "type": "string", "description": "S3 only (object key)" },
+        "region": { "type": "string", "description": "S3 only" },
+
+        "path": { "type": "string", "description": "Local only: absolute path on worker host" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "provider": { "const": "aws_s3" } } },
+          "then": { "required": ["bucket", "key", "region"] }
+        },
+        {
+          "if": { "properties": { "provider": { "const": "local_dir" } } },
+          "then": { "required": ["path"] }
+        }
+      ]
+    },
+
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "mimeType", "provider"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["result", "artifact"] },
+          "artifactType": { "type": "string" },
+          "mimeType": { "type": "string" },
+          "provider": { "type": "string", "enum": ["aws_s3", "local_dir"] },
+
+          "filename": {
+            "type": "string",
+            "description": "Template for naming multiple output files (only for multi-file artifactTypes like heatmaps). Supports placeholders like {index}, {faceId}, {frame}."
+          },
+
+          "bucket": { "type": "string", "description": "S3 only" },
+          "key": { "type": "string", "description": "S3 only (object key)" },
+          "region": { "type": "string", "description": "S3 only" },
+
+          "path": { "type": "string", "description": "Local only: absolute path on worker host" }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": { "const": "artifact" },
+                "artifactType": { "enum": ["heatmaps", "cropped-faces", "detections-per-frame"] }
+              }
+            },
+            "then": { "required": ["filename"] },
+            "else": { "not": { "required": ["filename"] } }
+          }
+        ]
+      }
+    },
+
+    "callback": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "title": "RabbitMQ callback",
+          "required": ["mode"],
+          "properties": {
+            "mode": { "const": "rabbitmq" },
+            "exchange": { "type": "string" },
+            "routingKey": { "type": "string" },
+            "replyTo": { "type": "string", "description": "Optional: direct queue instead of exchange/routing_key" },
+            "deliveryMode": { "type": "integer", "enum": [1, 2], "default": 2 }
+          },
+          "anyOf": [{ "required": ["exchange", "routingKey"] }, { "required": ["replyTo"] }]
+        },
+        {
+          "title": "HTTP POST with Bearer",
+          "required": ["mode", "url"],
+          "properties": {
+            "mode": { "const": "http" },
+            "url": { "type": "string", "format": "uri" },
+            "auth": { "type": "string", "enum": ["bearer"] }
+          }
+        }
+      ]
+    }
+  }
+}

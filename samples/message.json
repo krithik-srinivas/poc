@@ -1,0 +1,10 @@
+{
+  "id": "job-123",
+  "version": 1,
+  "tenant": "acme",
+  "op": { "name": "my-model", "version": "1.0.0" },
+  "input": { "mimeType": "video/mp4", "provider": "local_dir", "path": "C:/data/input.mp4" },
+  "outputs": [
+    { "id": "res-1", "kind": "result", "mimeType": "application/json", "provider": "local_dir", "path": "C:/data/out/result.json" }
+  ]
+}
