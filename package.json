@@ -1,0 +1,31 @@
+{
+  "name": "poc-ingress-validation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "node --loader ts-node/esm --no-warnings src/main.ts",
+    "publish:rabbit": "node scripts/publish-rabbitmq.js",
+    "publish:rabbit:file": "node scripts/publish-rabbitmq.js samples/message.json",
+    "lint": "echo 'No linter configured'"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.637.0",
+    "ajv": "^8.17.1",
+    "amqplib": "^0.10.5",
+    "dotenv": "^16.4.5",
+    "pino": "^9.5.0"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.7",
+    "@types/node": "^22.5.4",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.6.3"
+  }
+}
